@@ -38,9 +38,8 @@
                 <i class="layui-icon layui-icon-rmb"></i>
             </div>
             <div class="panel_word userAll">
-                <span id="todayMoney">0</span>
-                <cite>今日收入</cite>
-
+                <span id="todayMoney">—</span>
+                <cite>今日实收</cite>
             </div>
         </a>
     </div>
@@ -67,6 +66,26 @@
         </a>
     </div>
 </div>
+
+<section class="daily-receipts" aria-labelledby="dailyReceiptsTitle">
+    <h2 id="dailyReceiptsTitle">近 30 天每日实收</h2>
+    <p class="daily-receipts-note">按系统记录的收款日期统计，仅包含数据库中保留的记录。</p>
+    <div class="daily-receipts-scroll" tabindex="0" role="region" aria-labelledby="dailyReceiptsTitle">
+        <table class="layui-table" lay-even>
+            <thead>
+                <tr>
+                    <th scope="col">日期</th>
+                    <th scope="col">订单实收</th>
+                    <th scope="col">无订单转账</th>
+                    <th scope="col">实收合计</th>
+                </tr>
+            </thead>
+            <tbody id="dailyReceiptsRows">
+                <tr><td colspan="4" id="dailyReceiptsStatus" aria-live="polite">正在加载收款统计…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
 <table class="layui-table" lay-skin="" >
     <colgroup>
@@ -121,6 +140,15 @@
     .panel_word{ width:60%; display: inline-block; float:right; margin:13px 0 14px; }
     .panel_word span{ font-size:25px; display:block; height:34px; }
     .panel em{ font-style:normal;}
+    .daily-receipts{ margin:12px 0 20px; }
+    .daily-receipts h2{ font-size:18px; font-weight:600; }
+    .daily-receipts-note{ margin:4px 0 10px; color:#595959; }
+    .daily-receipts-scroll{ max-height:360px; overflow:auto; }
+    .daily-receipts .layui-table{ margin:0; }
+    .daily-receipts th{ position:sticky; top:0; background:#f2f2f2; }
+    .daily-receipts th, .daily-receipts td{ white-space:nowrap; }
+    .daily-receipts th:not(:first-child), .daily-receipts td:not(:first-child){ text-align:right; }
+    .daily-receipts td:last-child:not([colspan]){ font-weight:600; }
     .history_box{ min-height:500px; height:500px; overflow-y:scroll; padding:10px !important;}
     .history_box .layui-timeline .layui-timeline-item:last-child{ padding-bottom:0;}
     @media screen and (max-width:1200px) {
@@ -130,12 +158,28 @@
 
 <script>
     $.post("admin/index/getMain",function (data) {
+        if (data.code !== 1) {
+            $("#dailyReceiptsStatus").text(data.msg || "收款统计加载失败，请刷新重试。");
+            return;
+        }
+
         $("#todayOrder").html(data.data.todayOrder);
         $("#todaySuccessOrder").html(data.data.todaySuccessOrder);
         $("#countOrder").html(data.data.countOrder);
         $("#todayCloseOrder").html(data.data.todayCloseOrder);
         $("#countMoney").html(data.data.countMoney);
-        $("#todayMoney").html(data.data.todayMoney);
+
+        var dailyReceipts = data.data.dailyReceipts;
+        $("#todayMoney").text("¥" + dailyReceipts[0].total);
+        var rows = dailyReceipts.map(function (receipt) {
+            return $("<tr>").append(
+                $("<td>").text(receipt.date),
+                $("<td>").text("¥" + receipt.orderAmount),
+                $("<td>").text("¥" + receipt.transferAmount),
+                $("<td>").text("¥" + receipt.total)
+            )[0];
+        });
+        $("#dailyReceiptsRows").empty().append(rows);
 
         $("#PHP_VERSION").html(data.data.PHP_VERSION);
         $("#PHP_OS").html(data.data.PHP_OS);
@@ -145,5 +189,7 @@
         $("#RunTime").html(data.data.RunTime);
         $("#ver").html(data.data.ver);
         $("#gd").html(data.data.gd);
+    }, "json").fail(function () {
+        $("#dailyReceiptsStatus").text("收款统计加载失败，请刷新重试。");
     });
 </script>

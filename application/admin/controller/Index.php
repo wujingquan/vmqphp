@@ -1,9 +1,11 @@
 <?php
 namespace app\admin\controller;
 
+use DateTimeImmutable;
 use think\App;
 use think\Db;
 use think\facade\Session;
+use app\service\DailyReceipts;
 use app\service\QrcodeServer;
 use Zxing\QrReader;
 
@@ -24,7 +26,8 @@ class Index
         if (!Session::has("admin")){
             return json($this->getReturn(-1,"没有登录"));
         }
-        $today = strtotime(date("Y-m-d"),time());
+        $todayStart = new DateTimeImmutable('today');
+        $today = $todayStart->getTimestamp();
 
         $todayOrder = Db::name("pay_order")
             ->where("create_date >=".$today)
@@ -46,11 +49,7 @@ class Index
             ->where("create_date <=".($today+86400))
             ->count();
 
-        $todayMoney = Db::name("pay_order")
-            ->where("state >=1")
-            ->where("create_date >=".$today)
-            ->where("create_date <=".($today+86400))
-            ->sum("price");
+        $dailyReceipts = DailyReceipts::recent($todayStart);
 
 
         $countOrder = Db::name("pay_order")
@@ -73,7 +72,8 @@ class Index
             "todayOrder"=>$todayOrder,
             "todaySuccessOrder"=>$todaySuccessOrder,
             "todayCloseOrder"=>$todayCloseOrder,
-            "todayMoney"=>round($todayMoney,2),
+            "todayMoney"=>(float) $dailyReceipts[0]['total'],
+            "dailyReceipts"=>$dailyReceipts,
             "countOrder"=>$countOrder,
             "countMoney"=>round($countMoney),
 
